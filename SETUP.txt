@@ -1,0 +1,155 @@
+====================================================
+  JOBBOT PHASE 1 — SETUP & RUN GUIDE
+====================================================
+
+PREREQUISITES
+-------------
+- Python 3.11 or higher installed
+- An Anthropic API key  (https://console.anthropic.com)
+- An Apify API token    (https://console.apify.com → Settings → Integrations)
+- GTK runtime for WeasyPrint (Windows only — see step 3)
+
+
+----------------------------------------------------
+STEP 1 — Open a terminal in the project folder
+----------------------------------------------------
+
+  cd C:\Users\jaiss\jobbot
+
+
+----------------------------------------------------
+STEP 2 — Create and activate a virtual environment
+----------------------------------------------------
+
+  python -m venv .venv
+  .venv\Scripts\activate
+
+
+----------------------------------------------------
+STEP 3 — Install GTK runtime (WeasyPrint PDF engine)
+----------------------------------------------------
+
+  WeasyPrint needs GTK libraries to generate PDFs on Windows.
+  Download and run the installer from:
+
+    https://github.com/tschoonj/GTK-for-Windows-Runtime-Environment-Installer/releases
+
+  Download the latest .exe (e.g. gtk3-runtime-3.24.x-...-ts-win64.exe)
+  and run it with default options.
+
+  IMPORTANT: Do this BEFORE installing Python packages.
+
+
+----------------------------------------------------
+STEP 4 — Install all Python dependencies
+----------------------------------------------------
+
+  pip install -e .
+
+  This reads pyproject.toml and installs every library:
+  anthropic, apify-client, pdfplumber, python-docx,
+  WeasyPrint, sqlalchemy, alembic, typer, rich,
+  python-dotenv, httpx, jinja2, pydantic.
+
+
+----------------------------------------------------
+STEP 5 — Configure your API keys
+----------------------------------------------------
+
+  Copy the example env file:
+
+    copy .env.example .env
+
+  Open .env in any text editor and fill in your keys:
+
+    ANTHROPIC_API_KEY=sk-ant-your-key-here
+    APIFY_API_TOKEN=apify_api_your-token-here
+    DATABASE_URL=sqlite:///./jobbot.db
+
+
+----------------------------------------------------
+STEP 6 — Verify the install
+----------------------------------------------------
+
+  jobbot --help
+
+  You should see three commands listed:
+    search   — scrape jobs and score against your resume
+    apply    — tailor resume + generate PDF for a job
+    status   — show all applications in a table
+
+
+----------------------------------------------------
+STEP 7 — Run your first job search
+----------------------------------------------------
+
+  jobbot search \
+    --resume "C:\path\to\your\cv.pdf" \
+    --query "software engineer" \
+    --location "Remote" \
+    --threshold 80
+
+  What this does:
+    1. Parses your resume into a structured profile (Claude Sonnet)
+    2. Scrapes LinkedIn + Indeed for matching jobs via Apify
+    3. Scores each job against your profile (Claude Haiku)
+    4. Displays a Rich table of jobs scoring >= 80
+    5. Saves all jobs and your resume to jobbot.db
+
+
+----------------------------------------------------
+STEP 8 — Generate a tailored resume for a job
+----------------------------------------------------
+
+  After step 7, note the job ID from the table (column #).
+  Then run:
+
+    jobbot apply \
+      --resume "C:\path\to\your\cv.pdf" \
+      --job-id 1
+
+  What this does:
+    1. Tailors your resume bullets and summary for that specific job
+    2. Generates a PDF in the output/ folder
+    3. Generates a cover letter .txt in the output/ folder
+    4. Saves the application record to jobbot.db
+
+
+----------------------------------------------------
+STEP 9 — Track your applications
+----------------------------------------------------
+
+  jobbot status
+
+  Shows a table of every application with status:
+  APPLIED / VIEWED / INTERVIEW / REJECTED / GHOSTED
+
+
+====================================================
+  OUTPUT FILES
+====================================================
+
+  output/resume_<id>.pdf         — tailored resume PDF
+  output/cover_letter_<id>.txt   — cover letter text
+  jobbot.db                      — SQLite database
+
+
+====================================================
+  TROUBLESHOOTING
+====================================================
+
+  "WeasyPrint error / GTK not found"
+    → Install GTK runtime (step 3) then run: pip install --force-reinstall WeasyPrint
+
+  "ANTHROPIC_API_KEY not set"
+    → Make sure .env exists and has the correct key (not the .env.example)
+
+  "No jobs scored >= 80"
+    → Try --threshold 70 or broaden --query (e.g. "python developer")
+
+  "Apify actor failed"
+    → Check your APIFY_API_TOKEN in .env and verify you have credits at console.apify.com
+
+  "jobbot: command not found"
+    → Make sure your virtual environment is activated: .venv\Scripts\activate
+====================================================
